@@ -1,44 +1,47 @@
-#pragma once
+#ifndef SAFETY_VOLKSWAGEN_COMMON_H
+#define SAFETY_VOLKSWAGEN_COMMON_H
 
-extern const uint16_t FLAG_VOLKSWAGEN_LONG_CONTROL;
+// Common MLB/MQB messages
+#define MSG_ACC_02      0x30C   // TX by OP, ACC HUD data to the instrument cluster
+#define MSG_ESP_05      0x106   // RX from ABS, for brake switch state
+#define MSG_HCA_01      0x126   // TX by OP, ADAS Heading Control Assist steering torque
+#define MSG_LDW_02      0x397   // TX by OP, ADAS Lane line recognition and text alerts
+#define MSG_LH_EPS_03   0x09F   // RX from EPS, for driver steering torque
+
+// MLB only messages
+#define MSG_ESP_03      0x103   // RX from ABS, for wheel speeds
+#define MSG_LS_01       0x10B   // TX by OP, ACC control buttons for cancel/resume
+#define MSG_MOTOR_03    0x105   // RX from ECU, for driver throttle input and brake switch status
+#define MSG_TSK_02      0x10C   // RX from ECU, for ACC status from drivetrain coordinator
+
+// MQB only messages
+#define MSG_ACC_06      0x122   // TX by OP, ACC control instructions to the drivetrain coordinator
+#define MSG_ACC_07      0x12E   // TX by OP, ACC control instructions to the drivetrain coordinator
+#define MSG_ESP_19      0x0B2   // RX from ABS, for wheel speeds
+#define MSG_GRA_ACC_01  0x12B   // TX by OP, ACC control buttons for cancel/resume
+#define MSG_MOTOR_14    0x3BE   // RX from ECU, for brake switch status
+#define MSG_MOTOR_20    0x121   // RX from ECU, for driver throttle input
+#define MSG_TSK_06      0x120   // RX from ECU, for ACC status from drivetrain coordinator
+
+
 const uint16_t FLAG_VOLKSWAGEN_LONG_CONTROL = 1;
-
-static uint8_t volkswagen_crc8_lut_8h2f[256]; // Static lookup table for CRC8 poly 0x2F, aka 8H2F/AUTOSAR
-
-extern bool volkswagen_longitudinal;
+uint8_t volkswagen_crc8_lut_8h2f[256]; // Static lookup table for CRC8 poly 0x2F, aka 8H2F/AUTOSAR
 bool volkswagen_longitudinal = false;
-
-extern bool volkswagen_set_button_prev;
 bool volkswagen_set_button_prev = false;
-
-extern bool volkswagen_resume_button_prev;
 bool volkswagen_resume_button_prev = false;
+bool volkswagen_brake_pedal_switch = false;
+bool volkswagen_brake_pressure_detected = false;
 
 
-#define MSG_LH_EPS_03        0x09F   // RX from EPS, for driver steering torque
-#define MSG_ESP_19           0x0B2   // RX from ABS, for wheel speeds
-#define MSG_ESP_05           0x106   // RX from ABS, for brake switch state
-#define MSG_TSK_06           0x120   // RX from ECU, for ACC status from drivetrain coordinator
-#define MSG_MOTOR_20         0x121   // RX from ECU, for driver throttle input
-#define MSG_ACC_06           0x122   // TX by OP, ACC control instructions to the drivetrain coordinator
-#define MSG_HCA_01           0x126   // TX by OP, Heading Control Assist steering torque
-#define MSG_GRA_ACC_01       0x12B   // TX by OP, ACC control buttons for cancel/resume
-#define MSG_ACC_07           0x12E   // TX by OP, ACC control instructions to the drivetrain coordinator
-#define MSG_ACC_02           0x30C   // TX by OP, ACC HUD data to the instrument cluster
-#define MSG_LDW_02           0x397   // TX by OP, Lane line recognition and text alerts
-#define MSG_MOTOR_14         0x3BE   // RX from ECU, for brake switch status
-
-
-static uint32_t volkswagen_mqb_meb_get_checksum(const CANPacket_t *to_push) {
+static uint32_t volkswagen_mlb_mqb_get_checksum(const CANPacket_t *to_push) {
   return (uint8_t)GET_BYTE(to_push, 0);
 }
 
-static uint8_t volkswagen_mqb_meb_get_counter(const CANPacket_t *to_push) {
-  // MQB/MEB message counters are consistently found at LSB 8.
+static uint8_t volkswagen_mlb_mqb_get_counter(const CANPacket_t *to_push) {
   return (uint8_t)GET_BYTE(to_push, 1) & 0xFU;
 }
 
-static uint32_t volkswagen_mqb_meb_compute_crc(const CANPacket_t *to_push) {
+static uint32_t volkswagen_mlb_mqb_compute_crc(const CANPacket_t *to_push) {
   int addr = GET_ADDR(to_push);
   int len = GET_LEN(to_push);
 
@@ -51,7 +54,7 @@ static uint32_t volkswagen_mqb_meb_compute_crc(const CANPacket_t *to_push) {
     crc = volkswagen_crc8_lut_8h2f[crc];
   }
 
-  uint8_t counter = volkswagen_mqb_meb_get_counter(to_push);
+  uint8_t counter = volkswagen_mlb_mqb_get_counter(to_push);
   if (addr == MSG_LH_EPS_03) {
     crc ^= (uint8_t[]){0xF5,0xF5,0xF5,0xF5,0xF5,0xF5,0xF5,0xF5,0xF5,0xF5,0xF5,0xF5,0xF5,0xF5,0xF5,0xF5}[counter];
   } else if (addr == MSG_ESP_05) {
@@ -65,7 +68,26 @@ static uint32_t volkswagen_mqb_meb_compute_crc(const CANPacket_t *to_push) {
   } else {
     // Undefined CAN message, CRC check expected to fail
   }
-  crc = volkswagen_crc8_lut_8h2f[crc];
 
+  crc = volkswagen_crc8_lut_8h2f[crc];
   return (uint8_t)(crc ^ 0xFFU);
 }
+
+static int volkswagen_mlb_mqb_driver_input_torque(const CANPacket_t *to_push) {
+  // Signal: LH_EPS_03.EPS_Lenkmoment (absolute torque)
+  // Signal: LH_EPS_03.EPS_VZ_Lenkmoment (direction)
+  int torque_driver_new = GET_BYTE(to_push, 5) | ((GET_BYTE(to_push, 6) & 0x1FU) << 8);
+  bool sign = GET_BIT(to_push, 55U);
+  if (sign) {
+    torque_driver_new *= -1;
+  }
+  return torque_driver_new;
+}
+
+static bool volkswagen_mlb_mqb_brake_pressure_threshold(const CANPacket_t *to_push) {
+  // Signal: ESP_05.ESP_Fahrer_bremst (ESP detected driver brake pressure above threshold)
+  bool brake_pressure_threshold = GET_BIT(to_push, 26U);
+  return brake_pressure_threshold;
+}
+
+#endif

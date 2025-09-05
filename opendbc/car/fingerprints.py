@@ -1,6 +1,5 @@
 from opendbc.car.interfaces import get_interface_attr
 from opendbc.car.body.values import CAR as BODY
-from opendbc.car.byd.values import CAR as BYD
 from opendbc.car.chrysler.values import CAR as CHRYSLER
 from opendbc.car.ford.values import CAR as FORD
 from opendbc.car.gm.values import CAR as GM
@@ -49,6 +48,11 @@ def eliminate_incompatible_cars(msg, candidate_cars):
   return compatible_cars
 
 
+def all_known_cars():
+  """Returns a list of all known car strings."""
+  return list({*FW_VERSIONS.keys(), *_FINGERPRINTS.keys()})
+
+
 def all_legacy_fingerprint_cars():
   """Returns a list of all known car strings, FPv1 only."""
   return list(_FINGERPRINTS.keys())
@@ -60,8 +64,6 @@ MIGRATION = {
   "ACURA RDX 2018 ACURAWATCH PLUS": HONDA.ACURA_RDX,
   "ACURA RDX 2020 TECH": HONDA.ACURA_RDX_3G,
   "AUDI A3": VW.AUDI_A3_MK3,
-  "BYD HAN DM 20": BYD.BYD_HAN_DM_20,
-  "BYD HAN EV 20": BYD.BYD_HAN_EV_20,
   "HONDA ACCORD 2018 HYBRID TOURING": HONDA.HONDA_ACCORD,
   "HONDA ACCORD 1.5T 2018": HONDA.HONDA_ACCORD,
   "HONDA ACCORD 2018 LX 1.5T": HONDA.HONDA_ACCORD,
@@ -325,6 +327,7 @@ MIGRATION = {
   "VOLKSWAGEN TRANSPORTER T6.1": VW.VOLKSWAGEN_TRANSPORTER_T61,
   "VOLKSWAGEN T-ROC 1ST GEN": VW.VOLKSWAGEN_TROC_MK1,
   "AUDI A3 3RD GEN": VW.AUDI_A3_MK3,
+  "AUDI Q5 8R": VW.AUDI_Q5_8R,
   "AUDI Q2 1ST GEN": VW.AUDI_Q2_MK1,
   "AUDI Q3 2ND GEN": VW.AUDI_Q3_MK2,
   "SEAT ATECA 1ST GEN": VW.SEAT_ATECA_MK1,
