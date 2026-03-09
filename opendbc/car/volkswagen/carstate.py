@@ -95,7 +95,7 @@ class CarState(CarStateBase):
       ret.cruiseState.speed = 30
       ret.accFaulted = False
 
-      self.acc_type = ext_cp.vl["ACC_02"]["ACC_Typ_Tachokranz"]
+      self.acc_type = 0
 
       self.gra_stock_values = pt_cp.vl["LS_01"]
 
@@ -182,7 +182,7 @@ class CarState(CarStateBase):
       ret.cruiseState.speed = 0
 
     self.eps_stock_values = pt_cp.vl["LH_EPS_03"]
-    self.ldw_stock_values = cam_cp.vl["LDW_02"] if self.CP.networkLocation == NetworkLocation.fwdCamera else {}
+    self.ldw_stock_values = {}
 
     ret.buttonEvents = self.create_button_events(pt_cp, self.CCP.BUTTONS)
 
