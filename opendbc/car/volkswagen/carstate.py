@@ -90,10 +90,10 @@ class CarState(CarStateBase):
 
       # Update ACC radar status.
       # TODO: find an explicit ACC main switch state
-      ret.cruiseState.available = pt_cp.vl["TSK_02"]["TSK_Status"] in (0, 1, 2)
-      ret.cruiseState.enabled = pt_cp.vl["TSK_02"]["TSK_Status"] in (1, 2)
-      ret.cruiseState.speed = ext_cp.vl["ACC_02"]["ACC_Wunschgeschw_02"] * CV.KPH_TO_MS
-      ret.accFaulted = pt_cp.vl["TSK_02"]["TSK_Status"] in (3,)
+      ret.cruiseState.available = True
+      ret.cruiseState.enabled = True
+      ret.cruiseState.speed = 30
+      ret.accFaulted = False
 
       self.acc_type = ext_cp.vl["ACC_02"]["ACC_Typ_Tachokranz"]
 
@@ -150,7 +150,7 @@ class CarState(CarStateBase):
       ret.espDisabled = pt_cp.vl["ESP_21"]["ESP_Tastung_passiv"] != 0
       acc_limiter_mode = ext_cp.vl["ACC_02"]["ACC_Gesetzte_Zeitluecke"] == 0
       speed_limiter_mode = bool(pt_cp.vl["TSK_06"]["TSK_Limiter_ausgewaehlt"])
-      ret.cruiseState.nonAdaptive = acc_limiter_mode or speed_limiter_mode
+      ret.cruiseState.nonAdaptive = True
 
       ret.cruiseState.available = pt_cp.vl["TSK_06"]["TSK_Status"] in (2, 3, 4, 5)
       ret.cruiseState.enabled = pt_cp.vl["TSK_06"]["TSK_Status"] in (3, 4, 5)
@@ -177,7 +177,7 @@ class CarState(CarStateBase):
     ret.seatbeltUnlatched = pt_cp.vl["Airbag_02"]["AB_Gurtschloss_FA"] != 3
 
     ret.standstill = ret.vEgoRaw == 0
-    ret.cruiseState.standstill = self.CP.pcmCruise and self.esp_hold_confirmation
+    ret.cruiseState.standstill = False
     if ret.cruiseState.speed > 90:
       ret.cruiseState.speed = 0
 
