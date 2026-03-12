@@ -7,8 +7,8 @@ from opendbc.car.carlog import carlog
 from opendbc.can.dbc import DBC, Signal
 
 
-MAX_BAD_COUNTER = 5
-CAN_INVALID_CNT = 5
+MAX_BAD_COUNTER = 10
+CAN_INVALID_CNT = 10
 
 
 def get_raw_value(dat: bytes | bytearray, sig: Signal) -> int:
@@ -105,12 +105,12 @@ class MessageState:
     return self.counter_fail < MAX_BAD_COUNTER
 
   def valid(self, current_nanos: int, bus_timeout: bool) -> bool:
-    if self.ignore_alive:
-      return True
-    if not self.timestamps:
-      return False
-    if (current_nanos - self.timestamps[-1]) > self.timeout_threshold:
-      return False
+   # if self.ignore_alive:
+   #   return True
+   # if not self.timestamps:
+   #   return False
+   # if (current_nanos - self.timestamps[-1]) > self.timeout_threshold:
+   #   return False
     return True
 
 

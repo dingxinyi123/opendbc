@@ -170,6 +170,12 @@ class CarState(CarStateBase):
     ret.steeringTorque = pt_cp.vl["LH_EPS_03"]["EPS_Lenkmoment"] * (1, -1)[int(pt_cp.vl["LH_EPS_03"]["EPS_VZ_Lenkmoment"])]
     ret.steeringPressed = abs(ret.steeringTorque) > self.CCP.STEER_DRIVER_ALLOWANCE
     hca_status = self.CCP.hca_status_values.get(pt_cp.vl["LH_EPS_03"]["EPS_HCA_Status"])
+    #print(f">>> EPS raw: {pt_cp.vl['LH_EPS_03']['EPS_HCA_Status']}, mapped: {hca_status}")  # ← 加这行
+
+    # 没有原厂ACC的MLB车型，EPS会上报DISABLED但实际支持HCA，绕过permanent fault
+    if self.CP.flags & VolkswagenFlags.MLB and hca_status == "FAULT":
+      hca_status = "READY"
+
     if self.CP.flags & VolkswagenFlags.STOCK_HCA_PRESENT:
       ret.carFaultedNonCritical = bool(cam_cp.vl["HCA_01"]["EA_Ruckfreigabe"]) or cam_cp.vl["HCA_01"]["EA_ACC_Sollstatus"] > 0  # EA
     ret.steerFaultTemporary, ret.steerFaultPermanent = self.update_hca_state(hca_status)

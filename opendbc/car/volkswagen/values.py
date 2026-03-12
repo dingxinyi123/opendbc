@@ -16,26 +16,35 @@ TransmissionType = structs.CarParams.TransmissionType
 GearShifter = structs.CarState.GearShifter
 Button = namedtuple('Button', ['event_type', 'can_addr', 'can_msg', 'values'])
 
-
 class CanBus(CanBusBase):
   def __init__(self, CP=None, fingerprint=None) -> None:
     super().__init__(CP, fingerprint)
 
+    self._ext = self.offset
+    if CP is not None:
+      self._ext = self.offset + 2 if CP.networkLocation == NetworkLocation.gateway else self.offset
+
   @property
   def pt(self) -> int:
-    return 2
+    # ADAS / Extended CAN, gateway side of the relay
+    return self.offset
 
   @property
   def aux(self) -> int:
-    return 1
+    # NetworkLocation.fwdCamera: radar-camera object fusion CAN
+    # NetworkLocation.gateway: powertrain CAN
+    return self.offset + 1
 
   @property
   def cam(self) -> int:
-    return 0
+    # ADAS / Extended CAN, camera side of the relay
+    return self.offset + 2
 
   @property
   def ext(self) -> int:
-    return 0
+    # ADAS / Extended CAN, side of the relay with the ACC radar
+    return self._ext
+
 
 
 class CarControllerParams:

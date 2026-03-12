@@ -176,4 +176,6 @@ class CarController(CarControllerBase):
 
     self.gra_acc_counter_last = CS.gra_stock_values["COUNTER"]
     self.frame += 1
+    if self.frame % 100 == 0:  # 每100帧打一次，避免刷屏
+      print(f"Frame {self.frame}: sending {len(can_sends)} CAN msgs, msgs: {[m[0] for m in can_sends]}")
     return new_actuators, can_sends
