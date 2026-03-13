@@ -170,15 +170,24 @@ class CarState(CarStateBase):
     ret.steeringTorque = pt_cp.vl["LH_EPS_03"]["EPS_Lenkmoment"] * (1, -1)[int(pt_cp.vl["LH_EPS_03"]["EPS_VZ_Lenkmoment"])]
     ret.steeringPressed = abs(ret.steeringTorque) > self.CCP.STEER_DRIVER_ALLOWANCE
     hca_status = self.CCP.hca_status_values.get(pt_cp.vl["LH_EPS_03"]["EPS_HCA_Status"])
-    #print(f">>> EPS raw: {pt_cp.vl['LH_EPS_03']['EPS_HCA_Status']}, mapped: {hca_status}")  # ← 加这行
 
-    # 没有原厂ACC的MLB车型，EPS会上报DISABLED但实际支持HCA，绕过permanent fault
-    if self.CP.flags & VolkswagenFlags.MLB and hca_status == "FAULT":
+    # 没有原厂ACC的MLB车型，EPS会上报DISABLED/FAULT但实际支持HCA，绕过fault判断
+    if self.CP.flags & VolkswagenFlags.MLB and hca_status in ("FAULT", "DISABLED"):
       hca_status = "READY"
 
     if self.CP.flags & VolkswagenFlags.STOCK_HCA_PRESENT:
       ret.carFaultedNonCritical = bool(cam_cp.vl["HCA_01"]["EA_Ruckfreigabe"]) or cam_cp.vl["HCA_01"]["EA_ACC_Sollstatus"] > 0  # EA
     ret.steerFaultTemporary, ret.steerFaultPermanent = self.update_hca_state(hca_status)
+
+    # === 诊断：每200帧打印一次关键状态 ===
+    if self.frame % 200 == 0:
+      print(f"[DIAG] frame={self.frame} "
+            f"hca_raw={pt_cp.vl['LH_EPS_03']['EPS_HCA_Status']} hca_mapped={hca_status} "
+            f"steerFaultTemp={ret.steerFaultTemporary} steerFaultPerm={ret.steerFaultPermanent} "
+            f"cruiseAvail={ret.cruiseState.available} cruiseEnabled={ret.cruiseState.enabled} "
+            f"accFaulted={ret.accFaulted} "
+            f"vEgo={ret.vEgo:.2f} standstill={ret.standstill} "
+            f"steeringPressed={ret.steeringPressed} steeringTorque={ret.steeringTorque:.2f}")
 
     ret.seatbeltUnlatched = pt_cp.vl["Airbag_02"]["AB_Gurtschloss_FA"] != 3
 

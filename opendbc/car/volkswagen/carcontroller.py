@@ -45,6 +45,7 @@ class CarController(CarControllerBase):
   def update(self, CC, CC_SP, CS, now_nanos):
     actuators = CC.actuators
     hud_control = CC.hudControl
+    print(f"[CC] frame={self.frame} latActive={CC.latActive} enabled={CC.enabled}")
     can_sends = []
 
     # **** Steering Controls ************************************************ #
@@ -99,6 +100,7 @@ class CarController(CarControllerBase):
       self.apply_torque_last = apply_torque
       self.torque_output_can_last = torque_output_can
       can_sends.append(self.CCS.create_steering_control(self.packer_pt, self.CAN.pt, torque_output_can, hca_enabled))
+      print(f"[HCA] frame={self.frame} latActive={CC.latActive} torque={torque_output_can} hca={hca_enabled} total={len(can_sends)}")
 
       if self.CP.flags & VolkswagenFlags.STOCK_HCA_PRESENT:
         # Pacify VW Emergency Assist driver inactivity detection by changing its view of driver steering input torque
